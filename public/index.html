@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Watch - Smart Violation Detection Dashboard</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-traffic-light"></i>
+                <h2>Traffic Watch</h2>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-view="dashboard">
+                    <i class="fas fa-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-view="violations">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span>Violations</span>
+                </a>
+                <a href="#" class="nav-item" data-view="analytics">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="#" class="nav-item" data-view="add-violation">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Add Violation</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header">
+                <h1 id="page-title">Dashboard Overview</h1>
+                <div class="header-actions">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="search-input" placeholder="Search vehicle number...">
+                    </div>
+                    <button class="btn-refresh" onclick="refreshData()">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view active">
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #ff6b6b;">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="total-violations">0</h3>
+                            <p>Total Violations</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #4ecdc4;">
+                            <i class="fas fa-car"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="unique-vehicles">0</h3>
+                            <p>Unique Vehicles</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #ffd93d;">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="total-fines">₹0</h3>
+                            <p>Total Fines</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #6bcf7f;">
+                            <i class="fas fa-percentage"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="avg-confidence">0%</h3>
+                            <p>Avg Confidence</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>Violation Trends (Last 7 Days)</h3>
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Violations by Type</h3>
+                        <canvas id="typeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Violations -->
+                <div class="card">
+                    <h3>Recent Violations</h3>
+                    <div class="table-responsive">
+                        <table id="recent-violations-table">
+                            <thead>
+                                <tr>
+                                    <th>Vehicle</th>
+                                    <th>Type</th>
+                                    <th>Location</th>
+                                    <th>Time</th>
+                                    <th>Fine</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Violations View -->
+            <div id="violations-view" class="view">
+                <div class="filters">
+                    <select id="filter-status" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="verified">Verified</option>
+                        <option value="dismissed">Dismissed</option>
+                    </select>
+                    <select id="filter-type" class="filter-select">
+                        <option value="">All Types</option>
+                        <option value="speeding">Speeding</option>
+                        <option value="red_light">Red Light</option>
+                        <option value="wrong_way">Wrong Way</option>
+                        <option value="no_helmet">No Helmet</option>
+                        <option value="triple_riding">Triple Riding</option>
+                        <option value="no_seatbelt">No Seatbelt</option>
+                    </select>
+                    <input type="date" id="filter-date" class="filter-input">
+                </div>
+
+                <div class="card">
+                    <div class="table-responsive">
+                        <table id="violations-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Vehicle</th>
+                                    <th>Type</th>
+                                    <th>Location</th>
+                                    <th>Time</th>
+                                    <th>Confidence</th>
+                                    <th>Fine</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="pagination"></div>
+                </div>
+            </div>
+
+            <!-- Analytics View -->
+            <div id="analytics-view" class="view">
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>Hourly Distribution</h3>
+                        <canvas id="hourlyChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Top Locations</h3>
+                        <canvas id="locationChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Top Violators</h3>
+                    <div class="table-responsive">
+                        <table id="top-violators-table">
+                            <thead>
+                                <tr>
+                                    <th>Vehicle Number</th>
+                                    <th>Violations</th>
+                                    <th>Total Fines</th>
+                                    <th>Last Violation</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Violation View -->
+            <div id="add-violation-view" class="view">
+                <div class="card" style="max-width: 800px; margin: 0 auto;">
+                    <h3>Add New Violation</h3>
+                    <form id="add-violation-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Vehicle Number *</label>
+                                <input type="text" name="vehicle_number" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Violation Type *</label>
+                                <select name="violation_type" required>
+                                    <option value="">Select Type</option>
+                                    <option value="speeding">Speeding</option>
+                                    <option value="red_light">Red Light</option>
+                                    <option value="wrong_way">Wrong Way</option>
+                                    <option value="no_helmet">No Helmet</option>
+                                    <option value="triple_riding">Triple Riding</option>
+                                    <option value="no_seatbelt">No Seatbelt</option>
+                                    <option value="illegal_parking">Illegal Parking</option>
+                                    <option value="lane_violation">Lane Violation</option>
+                                    <option value="mobile_usage">Mobile Usage</option>
+                                    <option value="overloading">Overloading</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Location *</label>
+                                <input type="text" name="location" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Fine Amount *</label>
+                                <input type="number" name="fine_amount" step="0.01" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Latitude</label>
+                                <input type="text" name="latitude">
+                            </div>
+                            <div class="form-group">
+                                <label>Longitude</label>
+                                <input type="text" name="longitude">
+                            </div>
+                            <div class="form-group">
+                                <label>Confidence Score (%)</label>
+                                <input type="number" name="confidence_score" min="0" max="100" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label>Image</label>
+                                <input type="file" name="image" accept="image/*">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Notes</label>
+                            <textarea name="notes" rows="3"></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-save"></i> Add Violation
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
